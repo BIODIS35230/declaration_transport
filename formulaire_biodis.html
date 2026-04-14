@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biodis — Déclaration mensuelle prime transport</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+:root {
+  --navy:#1a2744;--navy-mid:#2a3d6b;--blue:#3567b8;--blue-light:#e8f0fd;
+  --green:#1a7a4a;--green-light:#e4f5ec;--amber:#c47a1a;--amber-light:#fdf3e4;
+  --violet:#6b3db8;--violet-light:#f0ebfd;
+  --grey-100:#f5f6f8;--grey-200:#e8eaed;--grey-400:#9aa0ab;--grey-700:#4a5162;
+  --white:#fff;--red:#c0392b;--border:1px solid var(--grey-200);--radius:10px;
+  --shadow:0 2px 12px rgba(26,39,68,0.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:#f0f3f8;color:var(--navy);min-height:100vh;font-size:14px;line-height:1.5;}
+.header{background:var(--navy);color:white;padding:18px 28px;display:flex;align-items:center;gap:14px;}
+.header-logo{width:38px;height:38px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:white;}
+.header-text h1{font-size:17px;font-weight:600;}
+.header-text p{font-size:12px;color:rgba(255,255,255,0.55);margin-top:2px;}
+.container{max-width:860px;margin:0 auto;padding:24px 16px 60px;}
+.steps{display:flex;margin-bottom:24px;}
+.step{flex:1;display:flex;align-items:center;gap:8px;padding:10px 14px;background:white;border:var(--border);font-size:12px;color:var(--grey-400);cursor:pointer;}
+.step:first-child{border-radius:8px 0 0 8px;}
+.step:last-child{border-radius:0 8px 8px 0;}
+.step.active{background:var(--blue-light);color:var(--blue);border-color:var(--blue);font-weight:600;}
+.step.done{background:var(--green-light);color:var(--green);border-color:var(--green);}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--grey-200);color:var(--grey-400);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step.active .step-num{background:var(--blue);color:white;}
+.step.done .step-num{background:var(--green);color:white;}
+.card{background:white;border-radius:var(--radius);box-shadow:var(--shadow);border:var(--border);margin-bottom:14px;overflow:hidden;}
+.card-header{padding:13px 18px;border-bottom:var(--border);background:var(--grey-100);display:flex;align-items:center;gap:10px;}
+.card-header h2{font-size:14px;font-weight:600;}
+.card-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.card-body{padding:18px;}
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.form-grid.two{grid-template-columns:repeat(2,1fr);}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group.wide{grid-column:1/-1;}
+.form-group.span2{grid-column:span 2;}
+label{font-size:11px;font-weight:500;color:var(--grey-700);text-transform:uppercase;letter-spacing:.04em;}
+input{border:var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--navy);background:white;width:100%;transition:border-color .15s;}
+input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(53,103,184,.1);}
+input.error{border-color:var(--red);}
+.input-row{display:flex;gap:8px;align-items:flex-end;}
+.input-row input{flex:1;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;border:none;transition:all .15s;}
+.btn-primary{background:var(--blue);color:white;}
+.btn-primary:hover{background:var(--navy-mid);}
+.btn-secondary{background:white;color:var(--navy);border:var(--border);}
+.btn-secondary:hover{background:var(--grey-100);}
+.btn-navy{background:var(--navy);color:white;width:100%;justify-content:center;padding:11px 20px;font-size:14px;border-radius:8px;}
+.btn-navy:hover{background:var(--navy-mid);}
+.btn-green{background:var(--green);color:white;width:100%;justify-content:center;padding:11px 20px;font-size:14px;border-radius:8px;}
+.btn-green:hover{background:#145c39;}
+.dist-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500;}
+.badge-blue{background:var(--blue-light);color:var(--blue);}
+.badge-green{background:var(--green-light);color:var(--green);}
+.badge-amber{background:var(--amber-light);color:var(--amber);}
+.badge-grey{background:var(--grey-100);color:var(--grey-700);}
+.note{font-size:11px;color:var(--grey-400);margin-top:4px;}
+.month-nav{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.month-nav h3{flex:1;text-align:center;font-size:15px;font-weight:600;}
+.nav-btn{width:32px;height:32px;border-radius:7px;border:var(--border);background:white;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;}
+.nav-btn:hover{background:var(--blue-light);border-color:var(--blue);}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;background:var(--grey-100);border-radius:8px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--grey-700);}
+.ldot{width:11px;height:11px;border-radius:3px;flex-shrink:0;}
+.alert{padding:9px 12px;border-radius:8px;font-size:12px;margin-bottom:12px;}
+.alert-info{background:var(--blue-light);color:var(--blue);border:1px solid rgba(53,103,184,.2);}
+.alert-success{background:var(--green-light);color:var(--green);border:1px solid rgba(26,122,74,.2);}
+.alert-warn{background:var(--amber-light);color:var(--amber);border:1px solid rgba(196,122,26,.2);}
+/* CALENDRIER */
+.cal-wrap{overflow-x:auto;}
+.cal-table{width:100%;border-collapse:collapse;min-width:520px;}
+.cal-table th{font-size:10px;font-weight:700;color:var(--grey-400);text-transform:uppercase;letter-spacing:.05em;padding:5px 3px;text-align:center;border-bottom:2px solid var(--grey-200);}
+.cal-table th.th-jour{text-align:left;padding-left:6px;width:68px;}
+.cal-table td{padding:2px 3px;vertical-align:middle;}
+.cal-table td.td-jour{font-size:11px;color:var(--grey-700);padding-left:6px;font-family:'DM Mono',monospace;white-space:nowrap;}
+.cal-table tr.dim td{opacity:.28;pointer-events:none;}
+.day-btn{width:100%;padding:5px 2px;border-radius:6px;border:1.5px solid var(--grey-200);background:white;font-size:11px;font-weight:500;cursor:pointer;color:var(--grey-400);transition:all .1s;font-family:'DM Sans',sans-serif;}
+.day-btn:hover:not(:disabled){border-color:var(--grey-400);color:var(--grey-700);}
+.day-btn.solo{background:#dbeafe;border-color:#3b82f6;color:#1e40af;}
+.day-btn.covoit{background:var(--green-light);border-color:var(--green);color:var(--green);}
+.day-btn.velo{background:var(--violet-light);border-color:var(--violet);color:var(--violet);}
+.day-btn.absent{background:var(--grey-100);border-color:var(--grey-200);color:var(--grey-400);border-style:dashed;}
+/* TOTAUX */
+.totals{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;}
+.total-card{border-radius:8px;padding:11px 13px;border:1.5px solid;}
+.total-card.blue{background:var(--blue-light);border-color:rgba(53,103,184,.3);}
+.total-card.green{background:var(--green-light);border-color:rgba(26,122,74,.3);}
+.total-card.violet{background:var(--violet-light);border-color:rgba(107,61,184,.3);}
+.total-card.amber{background:var(--amber-light);border-color:rgba(196,122,26,.3);}
+.tl{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;color:var(--grey-700);margin-bottom:3px;}
+.tv{font-size:21px;font-weight:600;}
+.total-card.blue .tv{color:var(--blue);}
+.total-card.green .tv{color:var(--green);}
+.total-card.violet .tv{color:var(--violet);}
+.total-card.amber .tv{color:var(--amber);}
+.ts{font-size:11px;color:var(--grey-400);margin-top:2px;}
+.prime-bar{background:var(--navy);color:white;border-radius:9px;padding:14px 18px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;}
+.prime-bar-label{font-size:13px;font-weight:500;opacity:.75;}
+.prime-bar-amount{font-size:24px;font-weight:700;font-family:'DM Mono',monospace;}
+/* PAGE 3 */
+.recap-table{width:100%;border-collapse:collapse;}
+.recap-table th{padding:7px 10px;text-align:left;font-size:11px;font-weight:600;color:var(--grey-700);text-transform:uppercase;border-bottom:var(--border);background:var(--grey-100);}
+.recap-table td{padding:8px 10px;border-bottom:var(--border);font-size:13px;}
+.recap-table td.right{text-align:right;font-family:'DM Mono',monospace;font-weight:600;}
+.send-box{background:var(--grey-100);border-radius:9px;padding:20px;text-align:center;}
+.send-box h3{font-size:15px;font-weight:600;margin-bottom:5px;}
+.send-box p{font-size:13px;color:var(--grey-400);margin-bottom:14px;}
+.send-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+/* Spinner */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+/* Attest */
+.attest{background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:11px 13px;font-size:12px;color:#92400e;margin-bottom:12px;line-height:1.6;}
+.page{display:none;}
+.page.active{display:block;}
+.row-btns{display:flex;justify-content:space-between;margin-top:8px;}
+@media(max-width:580px){
+  .form-grid{grid-template-columns:1fr 1fr;}
+  .totals{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">B</div>
+  <div class="header-text">
+    <h1>Biodis — Déclaration prime de transport</h1>
+    <p>Formulaire mensuel — à envoyer à service-rh@biodis.eu</p>
+  </div>
+</div>
+
+<div class="container">
+
+<div class="steps">
+  <div class="step active" id="st1" onclick="goTo(1)"><div class="step-num">1</div>Mes informations</div>
+  <div class="step" id="st2" onclick="goTo(2)"><div class="step-num">2</div>Mes déplacements</div>
+  <div class="step" id="st3" onclick="goTo(3)"><div class="step-num">3</div>Envoi à la RH</div>
+</div>
+
+<!-- PAGE 1 -->
+<div class="page active" id="p1">
+  <div class="card">
+    <div class="card-header"><div class="card-icon" style="background:#e8f0fd">👤</div><h2>Informations personnelles</h2></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Nom *</label><input id="nom" placeholder="DUPONT"/></div>
+        <div class="form-group"><label>Prénom *</label><input id="prenom" placeholder="Marie"/></div>
+        <div class="form-group"><label>Matricule *</label><input id="matricule" placeholder="084"/></div>
+        <div class="form-group wide"><label>Adresse *</label><input id="adresse" placeholder="12 rue des Lilas"/></div>
+        <div class="form-group"><label>Code postal *</label><input id="cp" placeholder="35000" maxlength="5"/></div>
+        <div class="form-group span2"><label>Ville *</label><input id="ville" placeholder="Rennes"/></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon" style="background:#e4f5ec">📍</div><h2>Distance domicile — Biodis (A/R)</h2></div>
+    <div class="card-body">
+      <div class="alert alert-info">Saisissez la distance aller-retour selon Google Maps entre votre domicile et Biodis (6 Rue René Panhard, 35230 Noyal-Châtillon-sur-Seiche), ou utilisez le calcul automatique à titre indicatif.</div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>Distance aller-retour en km *</label>
+        <div class="input-row">
+          <input type="number" id="dist-km" placeholder="ex : 24.5" min="0" max="300" step="0.1" oninput="onManualDist()"/>
+          <button class="btn btn-secondary" id="calc-btn" onclick="calcDist()"><span id="calc-lbl">Calcul automatique</span></button>
+        </div>
+      </div>
+      <div id="dist-res" class="dist-row" style="display:none;"></div>
+      <p class="note">Calcul automatique = à vol d'oiseau ×1,2. Vérifiez toujours avec Google Maps et ajustez si besoin.</p>
+    </div>
+  </div>
+  <div class="row-btns"><div></div><button class="btn btn-primary" onclick="valP1()">Continuer →</button></div>
+</div>
+
+<!-- PAGE 2 -->
+<div class="page" id="p2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon" style="background:#fdf3e4">📅</div>
+      <h2>Mes déplacements</h2>
+      <div style="margin-left:auto;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="nav-btn" onclick="chgMois(-1)">‹</button>
+          <span id="mois-lbl" style="font-size:14px;font-weight:600;min-width:140px;text-align:center;"></span>
+          <button class="nav-btn" onclick="chgMois(1)">›</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="legend">
+        <div class="legend-item"><div class="ldot" style="background:#dbeafe;border:1.5px solid #3b82f6;"></div>Véhicule thermique seul</div>
+        <div class="legend-item"><div class="ldot" style="background:#e4f5ec;border:1.5px solid #1a7a4a;"></div>Covoiturage</div>
+        <div class="legend-item"><div class="ldot" style="background:#f0ebfd;border:1.5px solid #6b3db8;"></div>Vélo / Trottinette</div>
+        <div class="legend-item"><div class="ldot" style="background:#f5f6f8;border:1.5px dashed #9aa0ab;"></div>Absent / Télétravail</div>
+        <div class="legend-item"><div class="ldot" style="background:#eeeeee;border:1px solid #ccc;opacity:.4;"></div>Dimanche (non travaillé)</div>
+      </div>
+      <div class="alert alert-info" style="margin-bottom:12px;">Cliquez sur la case correspondant à votre mode de transport pour chaque jour travaillé.</div>
+      <div class="cal-wrap">
+        <table class="cal-table">
+          <thead><tr>
+            <th class="th-jour">Jour</th>
+            <th style="color:#1e40af;">Véh. seul</th>
+            <th style="color:#1a7a4a;">Covoiturage</th>
+            <th style="color:#6b3db8;">Vélo / Trott.</th>
+            <th style="color:#4a5162;">Absent</th>
+          </tr></thead>
+          <tbody id="cal-body"></tbody>
+        </table>
+      </div>
+      <div class="totals">
+        <div class="total-card blue"><div class="tl">Jours véhicule seul</div><div class="tv" id="t-solo">0</div><div class="ts" id="t-solo-s">—</div></div>
+        <div class="total-card green"><div class="tl">Jours covoiturage</div><div class="tv" id="t-covoit">0</div><div class="ts" id="t-covoit-s">—</div></div>
+        <div class="total-card violet"><div class="tl">Jours vélo / trottinette</div><div class="tv" id="t-velo">0</div><div class="ts" id="t-velo-s">—</div></div>
+        <div class="total-card amber"><div class="tl">Jours absents</div><div class="tv" id="t-absent">0</div><div class="ts">Dimanche exclu</div></div>
+      </div>
+      <div class="prime-bar"><div><div class="prime-bar-label">Prime totale du mois</div><div style="font-size:11px;opacity:.45;margin-top:2px;">Prime carburant + FMD covoit + FMD vélo</div></div><div class="prime-bar-amount" id="t-total">0,00 €</div></div>
+    </div>
+  </div>
+  <div class="row-btns">
+    <button class="btn btn-secondary" onclick="goTo(1)">← Retour</button>
+    <button class="btn btn-primary" onclick="goTo(3)">Continuer →</button>
+  </div>
+</div>
+
+<!-- PAGE 3 -->
+<div class="page" id="p3">
+  <div class="card">
+    <div class="card-header"><div class="card-icon" style="background:#e4f5ec">✅</div><h2>Récapitulatif</h2></div>
+    <div class="card-body" id="recap-zone"></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon" style="background:#fffbeb">✍️</div><h2>Attestation sur l'honneur</h2></div>
+    <div class="card-body">
+      <div class="attest" id="attest-txt">Je soussigné(e) <strong id="an">—</strong>, certifie sur l'honneur l'exactitude des informations déclarées pour le mois de <strong id="am">—</strong>. Je reconnais que toute fausse déclaration engage ma responsabilité personnelle.</div>
+      <div class="form-group"><label>Fait à, le *</label><input id="lieu-date" placeholder="Rennes, le 30 avril 2026" style="max-width:300px;"/></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-icon" style="background:#dbeafe">📧</div><h2>Envoyer à la RH</h2></div>
+    <div class="card-body">
+      <div class="alert alert-warn" style="margin-bottom:14px;">
+        <strong>Mode d'envoi en 2 étapes :</strong><br>
+        1. Cliquez sur <strong>« Télécharger le PDF »</strong> — le fichier se télécharge sur votre appareil.<br>
+        2. Cliquez sur <strong>« Ouvrir mon email »</strong> — votre application mail s'ouvre avec le message pré-rempli.<br>
+        3. <strong>Joignez le PDF téléchargé</strong> à l'email avant d'envoyer.
+      </div>
+      <div class="send-box">
+        <h3>Votre déclaration est prête</h3>
+        <p>Téléchargez d'abord le PDF, puis ouvrez votre email pour l'envoyer à la RH.</p>
+        <div class="send-actions">
+          <button class="btn btn-secondary" id="dl-btn" onclick="dlPDF()">⬇ 1. Télécharger le PDF</button>
+          <button class="btn btn-navy" id="mail-btn" onclick="ouvMail()" style="max-width:260px;">✉ 2. Ouvrir mon email</button>
+        </div>
+      </div>
+      <div id="fb" style="margin-top:12px;"></div>
+    </div>
+  </div>
+  <div class="row-btns"><button class="btn btn-secondary" onclick="goTo(2)">← Modifier</button><div></div></div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ── Constantes ──────────────────────────────────────────────────────────────
+const BIODIS_LAT=48.0498, BIODIS_LNG=-1.6892;
+const BIODIS_ADDR="6 Rue René Panhard, 35230 Noyal-Châtillon-sur-Seiche";
+const RH_EMAIL="service-rh@biodis.eu";
+const MOIS=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+const JCOURT=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+const JLONG=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+
+// Barèmes
+function tauxSolo(km){
+  if(!km||km<10) return 0;
+  if(km<=30)  return 0.50;
+  if(km<=40)  return 0.90;
+  return 1.30;
+}
+const T_COVOIT=0.50, T_VELO=1.50;
+
+function trancheLabel(km){
+  if(!km||km<10) return {l:"Non éligible (< 10 km)",c:"grey"};
+  if(km<=30)  return {l:"Tranche 1 — 0,50 €/j (10–30 km)",c:"blue"};
+  if(km<=40)  return {l:"Tranche 2 — 0,90 €/j (30–40 km)",c:"amber"};
+  return       {l:"Tranche 3 — 1,30 €/j (> 40 km)",c:"green"};
+}
+
+// ── État ────────────────────────────────────────────────────────────────────
+let cY, cM;
+let days={}, distKm=null;
+let pdfFileName="";
+
+function init(){const n=new Date();cY=n.getFullYear();cM=n.getMonth();renderCal();}
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+function goTo(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.step').forEach((s,i)=>{
+    s.classList.remove('active','done');
+    if(i+1<n) s.classList.add('done');
+    if(i+1===n) s.classList.add('active');
+  });
+  document.getElementById('p'+n).classList.add('active');
+  if(n===3) buildRecap();
+  window.scrollTo(0,0);
+}
+
+function valP1(){
+  let ok=true;
+  ['nom','prenom','matricule','adresse','cp','ville'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el.value.trim()){el.classList.add('error');ok=false;}
+    else el.classList.remove('error');
+  });
+  const dk=document.getElementById('dist-km');
+  if(!distKm||distKm<=0){dk.classList.add('error');ok=false;}
+  else dk.classList.remove('error');
+  if(!ok){alert("Veuillez remplir tous les champs obligatoires (*).");return;}
+  goTo(2);
+}
+
+// ── Distance ─────────────────────────────────────────────────────────────────
+function hav(la1,lo1,la2,lo2){
+  const R=6371,dL=(la2-la1)*Math.PI/180,dLo=(lo2-lo1)*Math.PI/180;
+  const a=Math.sin(dL/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function onManualDist(){
+  const v=parseFloat(document.getElementById('dist-km').value);
+  if(!isNaN(v)&&v>0){distKm=v;showDist(v);}
+  else{distKm=null;document.getElementById('dist-res').style.display='none';}
+  calcTotaux();
+}
+function showDist(km){
+  distKm=km;
+  const t=trancheLabel(km);
+  const el=document.getElementById('dist-res');
+  el.style.display='flex';
+  el.innerHTML=`<span class="badge badge-blue">📏 ${km.toFixed(1).replace('.',',')} km A/R</span><span class="badge badge-${t.c}">${t.l}</span>`;
+  calcTotaux();
+}
+async function calcDist(){
+  const a=document.getElementById('adresse').value.trim();
+  const cp=document.getElementById('cp').value.trim();
+  const v=document.getElementById('ville').value.trim();
+  const q=[a,cp,v].filter(Boolean).join(', ');
+  if(q.length<5){alert("Renseignez d'abord adresse, code postal et ville.");return;}
+  const btn=document.getElementById('calc-btn');
+  document.getElementById('calc-lbl').innerHTML='<span class="spin"></span>';
+  btn.disabled=true;
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`,{headers:{'Accept-Language':'fr','User-Agent':'BiodisForm/1'}});
+    const data=await r.json();
+    if(!data||!data.length){alert("Adresse non trouvée. Saisissez la distance manuellement.");}
+    else{
+      const km=hav(BIODIS_LAT,BIODIS_LNG,parseFloat(data[0].lat),parseFloat(data[0].lon))*2*1.2;
+      document.getElementById('dist-km').value=km.toFixed(1);
+      showDist(km);
+    }
+  }catch(e){alert("Calcul auto indisponible. Saisissez manuellement.");}
+  document.getElementById('calc-lbl').textContent='Calcul automatique';
+  btn.disabled=false;
+}
+
+// ── Calendrier ────────────────────────────────────────────────────────────────
+function dow(y,m,d){const r=new Date(y,m,d).getDay();return r===0?6:r-1;}
+function daysInMonth(y,m){return new Date(y,m+1,0).getDate();}
+
+function chgMois(dir){
+  cM+=dir;
+  if(cM>11){cM=0;cY++;}if(cM<0){cM=11;cY--;}
+  days={};renderCal();
+}
+
+function renderCal(){
+  document.getElementById('mois-lbl').textContent=`${MOIS[cM]} ${cY}`;
+  const tot=daysInMonth(cY,cM);
+  let html='';
+  for(let d=1;d<=tot;d++){
+    const dw=dow(cY,cM,d);
+    const sun=dw===6;
+    const key=`${cY}-${cM}-${d}`;
+    const st=days[key]||(sun?'dim':'absent');
+    const rc=sun?' class="dim"':'';
+    html+=`<tr${rc}>
+      <td class="td-jour">${JCOURT[dw]} ${d}</td>
+      <td><button class="day-btn ${st==='solo'?'solo':''}" onclick="setD('${key}','solo')">Seul</button></td>
+      <td><button class="day-btn ${st==='covoit'?'covoit':''}" onclick="setD('${key}','covoit')">Covoit.</button></td>
+      <td><button class="day-btn ${st==='velo'?'velo':''}" onclick="setD('${key}','velo')">Vélo</button></td>
+      <td><button class="day-btn ${st==='absent'?'absent':''}" onclick="setD('${key}','absent')">Absent</button></td>
+    </tr>`;
+  }
+  document.getElementById('cal-body').innerHTML=html;
+  calcTotaux();
+}
+function setD(key,st){days[key]=st;renderCal();}
+
+function calcTotaux(){
+  let solo=0,covoit=0,velo=0,absent=0;
+  const tot=daysInMonth(cY,cM);
+  for(let d=1;d<=tot;d++){
+    const dw=dow(cY,cM,d);
+    if(dw===6) continue;
+    const st=days[`${cY}-${cM}-${d}`]||'absent';
+    if(st==='solo') solo++;
+    else if(st==='covoit') covoit++;
+    else if(st==='velo') velo++;
+    else absent++;
+  }
+  const tx=tauxSolo(distKm);
+  const pS=(solo*tx), pC=(covoit*T_COVOIT), pV=(velo*T_VELO);
+  const pT=pS+pC+pV;
+  const fmt=v=>v.toFixed(2).replace('.',',');
+  document.getElementById('t-solo').textContent=solo;
+  document.getElementById('t-covoit').textContent=covoit;
+  document.getElementById('t-velo').textContent=velo;
+  document.getElementById('t-absent').textContent=absent;
+  document.getElementById('t-solo-s').textContent=distKm?`${fmt(tx)} €/j × ${solo} = ${fmt(pS)} €`:'Distance non renseignée';
+  document.getElementById('t-covoit-s').textContent=`0,50 €/j × ${covoit} = ${fmt(pC)} €`;
+  document.getElementById('t-velo-s').textContent=`1,50 €/j × ${velo} = ${fmt(pV)} €`;
+  document.getElementById('t-total').textContent=fmt(pT)+' €';
+}
+
+// ── Données PDF ───────────────────────────────────────────────────────────────
+function getData(){
+  let solo=0,covoit=0,velo=0,absent=0;
+  const tot=daysInMonth(cY,cM), lignes=[];
+  for(let d=1;d<=tot;d++){
+    const dw=dow(cY,cM,d),sun=dw===6;
+    const st=days[`${cY}-${cM}-${d}`]||(sun?'dim':'absent');
+    if(!sun){
+      if(st==='solo') solo++;
+      else if(st==='covoit') covoit++;
+      else if(st==='velo') velo++;
+      else absent++;
+    }
+    lignes.push({d,dw,st,sun});
+  }
+  const tx=tauxSolo(distKm);
+  const pS=(solo*tx).toFixed(2),pC=(covoit*T_COVOIT).toFixed(2),pV=(velo*T_VELO).toFixed(2);
+  const pT=(parseFloat(pS)+parseFloat(pC)+parseFloat(pV)).toFixed(2);
+  return {solo,covoit,velo,absent,lignes,tx,pS,pC,pV,pT};
+}
+
+// ── Récap page 3 ──────────────────────────────────────────────────────────────
+function buildRecap(){
+  const nom=document.getElementById('nom').value.trim();
+  const prenom=document.getElementById('prenom').value.trim();
+  document.getElementById('an').textContent=`${prenom} ${nom}`;
+  document.getElementById('am').textContent=`${MOIS[cM]} ${cY}`;
+  const D=getData(), fmt=v=>v.toFixed?v.toFixed(2).replace('.',','):v.replace('.',',');
+  const tr=trancheLabel(distKm);
+  document.getElementById('recap-zone').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+      <div><div class="tl" style="margin-bottom:3px;">Salarié</div>
+        <div style="font-size:14px;font-weight:600;">${prenom} ${nom}</div>
+        <div style="font-size:12px;color:var(--grey-400);">Matricule ${document.getElementById('matricule').value||'—'}</div>
+        <div style="font-size:12px;color:var(--grey-400);margin-top:2px;">${document.getElementById('adresse').value}, ${document.getElementById('cp').value} ${document.getElementById('ville').value}</div>
+      </div>
+      <div><div class="tl" style="margin-bottom:3px;">Période</div>
+        <div style="font-size:14px;font-weight:600;">${MOIS[cM]} ${cY}</div>
+        <span class="badge badge-${tr.c}" style="margin-top:5px;display:inline-flex;">${tr.l}</span>
+        <div style="font-size:12px;color:var(--grey-400);margin-top:4px;">${(distKm||0).toFixed(1)} km A/R</div>
+      </div>
+    </div>
+    <table class="recap-table">
+      <thead><tr><th>Dispositif</th><th style="text-align:center;">Jours</th><th style="text-align:center;">Taux</th><th style="text-align:right;">Montant</th></tr></thead>
+      <tbody>
+        <tr><td>Prime carburant — véhicule seul</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.solo} j</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.tx.toFixed(2).replace('.',',')} €/j</td><td class="right" style="color:var(--blue);">${fmt(D.pS)} €</td></tr>
+        <tr><td>FMD covoiturage</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.covoit} j</td><td style="text-align:center;font-family:'DM Mono',monospace;">0,50 €/j</td><td class="right" style="color:var(--green);">${fmt(D.pC)} €</td></tr>
+        <tr><td>FMD vélo / trottinette</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.velo} j</td><td style="text-align:center;font-family:'DM Mono',monospace;">1,50 €/j</td><td class="right" style="color:var(--violet);">${fmt(D.pV)} €</td></tr>
+        <tr><td>Jours absents / télétravail</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.absent} j</td><td style="text-align:center;">—</td><td class="right">—</td></tr>
+        <tr style="background:var(--navy);"><td colspan="3" style="padding:9px 10px;font-size:14px;font-weight:600;color:white;">TOTAL DU MOIS</td><td style="padding:9px 10px;text-align:right;font-size:17px;font-weight:700;font-family:'DM Mono',monospace;color:#fbbf24;">${fmt(D.pT)} €</td></tr>
+      </tbody>
+    </table>`;
+}
+
+// ── Génération PDF (colonnes corrigées) ───────────────────────────────────────
+function dlPDF(){
+  const nom=document.getElementById('nom').value.trim();
+  const prenom=document.getElementById('prenom').value.trim();
+  const mat=document.getElementById('matricule').value.trim();
+  const adr=`${document.getElementById('adresse').value}, ${document.getElementById('cp').value} ${document.getElementById('ville').value}`;
+  const lieuDate=document.getElementById('lieu-date').value.trim();
+  if(!nom||!prenom){alert("Complétez vos informations (étape 1).");return;}
+  if(!distKm){alert("Renseignez la distance (étape 1).");return;}
+
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const D=getData();
+  const PB=13; let y=PB;
+  const fmt=v=>parseFloat(v).toFixed(2).replace('.',',');
+
+  // En-tête
+  doc.setFillColor(26,39,68);doc.rect(0,0,210,26,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(14);doc.setFont('helvetica','bold');
+  doc.text('BIODIS — Déclaration mensuelle prime de transport',PB,11);
+  doc.setFontSize(8);doc.setFont('helvetica','normal');
+  doc.text(BIODIS_ADDR,PB,19);
+  doc.text(`${MOIS[cM]} ${cY}`,195,19,{align:'right'});
+  y=32;
+
+  // Bloc salarié
+  doc.setFillColor(232,240,253);doc.rect(PB,y,184,22,'F');
+  doc.setTextColor(26,39,68);
+  doc.setFontSize(11);doc.setFont('helvetica','bold');
+  doc.text(`${prenom} ${nom}  |  Matricule : ${mat||'—'}`,PB+3,y+8);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');
+  doc.text(`Adresse : ${adr}`,PB+3,y+14);
+  doc.text(`Distance A/R : ${distKm.toFixed(1)} km  |  ${trancheLabel(distKm).l}`,PB+3,y+20);
+  y+=27;
+
+  // Barre titre tableau
+  doc.setFillColor(42,61,107);doc.rect(PB,y,184,7,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(8.5);doc.setFont('helvetica','bold');
+  doc.text(`Détail journalier — ${MOIS[cM]} ${cY}  (Lundi au Samedi | Dimanche non travaillé)`,PB+3,y+5);
+  y+=9;
+
+  // ── Colonnes : positions fixes et claires ──
+  // Col 0 : Jour (abrégé)    x=PB,      w=14
+  // Col 1 : Date             x=PB+14,   w=22
+  // Col 2 : Véhicule seul    x=PB+36,   w=37
+  // Col 3 : Covoiturage      x=PB+73,   w=37
+  // Col 4 : Vélo/Trott.      x=PB+110,  w=37
+  // Col 5 : Absent           x=PB+147,  w=37   (fin : PB+184=197 ✓)
+  const CX=[PB, PB+14, PB+36, PB+73, PB+110, PB+147];
+  const CW=[14,  22,    37,    37,    37,      37  ];
+  const HEADERS=['Jour','Date','Véhicule seul','Covoiturage','Vélo / Trott.','Absent'];
+
+  // Fond entête
+  doc.setFillColor(26,39,68);
+  CW.forEach((w,i)=>doc.rect(CX[i],y,w,6.5,'F'));
+  // Textes entête
+  doc.setTextColor(255,255,255);doc.setFontSize(7);doc.setFont('helvetica','bold');
+  HEADERS.forEach((h,i)=>{
+    // Centrer le texte dans chaque colonne
+    doc.text(h, CX[i]+CW[i]/2, y+4.5, {align:'center'});
+  });
+  y+=8;
+
+  // Lignes données
+  doc.setTextColor(0,0,0);
+  D.lignes.forEach((l,i)=>{
+    if(y>268){doc.addPage();y=15;}
+    const bg=l.sun?[235,235,235]:i%2===0?[255,255,255]:[248,250,252];
+    doc.setFillColor(...bg);doc.rect(PB,y,184,5.5,'F');
+
+    const tc=l.sun?[160,160,160]:[50,50,50];
+    doc.setTextColor(...tc);doc.setFontSize(7.5);
+    doc.setFont('helvetica',l.sun?'italic':'normal');
+
+    // Col 0 : jour abrégé
+    doc.text(JCOURT[l.dw],CX[0]+CW[0]/2,y+4,{align:'center'});
+    // Col 1 : date
+    doc.text(`${l.d} ${MOIS[cM].slice(0,3)}.`,CX[1]+CW[1]/2,y+4,{align:'center'});
+
+    if(!l.sun){
+      // Mapping état → index colonne
+      const colMap={solo:2,covoit:3,velo:4,absent:5};
+      const fillMap={
+        solo:[188,215,255],
+        covoit:[180,235,200],
+        velo:[220,205,245],
+        absent:[218,218,218]
+      };
+      const txtMap={
+        solo:[30,64,175],
+        covoit:[26,122,74],
+        velo:[107,61,184],
+        absent:[120,120,120]
+      };
+      const st=l.st==='dim'?'absent':l.st;
+      const ci=colMap[st];
+      if(ci!==undefined){
+        // Fond coloré dans la bonne colonne
+        doc.setFillColor(...fillMap[st]);
+        doc.rect(CX[ci]+0.5,y+0.7,CW[ci]-1,4.1,'F');
+        // Coche centrée
+        doc.setTextColor(...txtMap[st]);
+        doc.setFontSize(8);
+        doc.text('✓',CX[ci]+CW[ci]/2,y+4,{align:'center'});
+      }
+    }
+    doc.setTextColor(0,0,0);
+    doc.setDrawColor(210,210,210);doc.line(PB,y+5.5,PB+184,y+5.5);
+    y+=5.6;
+  });
+
+  // Récapitulatif
+  y+=6;if(y>228){doc.addPage();y=15;}
+  doc.setFillColor(26,39,68);doc.rect(PB,y,184,7,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','bold');
+  doc.text('Récapitulatif',PB+3,y+5);y+=9;
+
+  [
+    ['Prime carburant (véhicule seul)',`${D.solo} j`,`${D.tx.toFixed(2)} €/j`,`${D.pS} €`,[232,240,253]],
+    ['FMD covoiturage',`${D.covoit} j`,'0,50 €/j',`${D.pC} €`,[228,245,236]],
+    ['FMD vélo / trottinette',`${D.velo} j`,'1,50 €/j',`${D.pV} €`,[240,235,253]],
+    ['Jours absents / télétravail',`${D.absent} j`,'—','—',[245,246,248]],
+  ].forEach(r=>{
+    doc.setFillColor(...r[4]);doc.rect(PB,y,184,7,'F');
+    doc.setTextColor(0,0,0);doc.setFontSize(9);doc.setFont('helvetica','normal');
+    doc.text(r[0],PB+3,y+5);
+    doc.text(r[1],PB+103,y+5,{align:'center'});
+    doc.text(r[2],PB+140,y+5,{align:'center'});
+    doc.setFont('helvetica','bold');doc.text(r[3],PB+181,y+5,{align:'right'});
+    y+=7;
+  });
+  doc.setFillColor(26,39,68);doc.rect(PB,y,184,8,'F');
+  doc.setTextColor(255,255,0);doc.setFontSize(10);doc.setFont('helvetica','bold');
+  doc.text('TOTAL PRIME DU MOIS',PB+3,y+5.5);
+  doc.text(`${D.pT} €`,PB+181,y+5.5,{align:'right'});y+=12;
+
+  // Attestation
+  doc.setFillColor(255,251,235);doc.rect(PB,y,184,18,'F');
+  doc.setTextColor(146,64,14);doc.setFontSize(8);doc.setFont('helvetica','italic');
+  doc.text(`Je soussigné(e) ${prenom} ${nom} certifie sur l'honneur l'exactitude des informations déclarées pour le mois de ${MOIS[cM]} ${cY}. Toute fausse déclaration engage ma responsabilité personnelle.`,PB+3,y+5,{maxWidth:178});
+  y+=21;
+
+  doc.setTextColor(0,0,0);doc.setFontSize(9);doc.setFont('helvetica','normal');
+  doc.text(`Fait à : ${lieuDate||'_________________________'}`,PB,y+5);
+  doc.text('Signature :',PB+112,y+5);
+  doc.line(PB+126,y+8,PB+181,y+8);y+=13;
+
+  doc.setFontSize(7);doc.setTextColor(150,150,150);
+  doc.text(`À envoyer à ${RH_EMAIL} — Conserver 5 ans (délai prescription URSSAF)`,PB,y);
+
+  pdfFileName=`Declaration_Transport_${nom}_${prenom}_${MOIS[cM]}_${cY}.pdf`;
+  doc.save(pdfFileName);
+
+  document.getElementById('fb').innerHTML=`
+    <div class="alert alert-success">
+      ✅ <strong>${pdfFileName}</strong> téléchargé dans votre dossier Téléchargements.<br>
+      <strong>Étape suivante :</strong> cliquez sur « Ouvrir mon email » puis joignez ce fichier avant d'envoyer.
+    </div>`;
+}
+
+// ── Email ─────────────────────────────────────────────────────────────────────
+function ouvMail(){
+  const nom=document.getElementById('nom').value.trim();
+  const prenom=document.getElementById('prenom').value.trim();
+  const mat=document.getElementById('matricule').value.trim();
+  const lieuDate=document.getElementById('lieu-date').value.trim();
+  if(!nom||!prenom){alert("Complétez vos informations.");return;}
+  const D=getData();
+  const fmt=v=>parseFloat(v).toFixed(2).replace('.',',');
+  const moisStr=`${MOIS[cM]} ${cY}`;
+
+  const subj=encodeURIComponent(`Déclaration prime transport — ${prenom} ${nom} — ${moisStr}`);
+  const corps=encodeURIComponent(
+`Bonjour,
+
+Veuillez trouver ci-joint ma déclaration mensuelle de prime de transport pour ${moisStr}.
+
+─────────────────────────────────────
+SALARIÉ
+─────────────────────────────────────
+Nom / Prénom : ${prenom} ${nom}
+Matricule    : ${mat||'—'}
+Adresse      : ${document.getElementById('adresse').value}, ${document.getElementById('cp').value} ${document.getElementById('ville').value}
+Distance A/R : ${(distKm||0).toFixed(1)} km
+
+─────────────────────────────────────
+RÉCAPITULATIF — ${moisStr}
+─────────────────────────────────────
+Jours véhicule seul    : ${D.solo} j × ${D.tx.toFixed(2)} €/j = ${fmt(D.pS)} €  (prime carburant)
+Jours covoiturage      : ${D.covoit} j × 0,50 €/j = ${fmt(D.pC)} €  (FMD)
+Jours vélo/trottinette : ${D.velo} j × 1,50 €/j = ${fmt(D.pV)} €  (FMD)
+Jours absents          : ${D.absent} j
+
+TOTAL PRIME DU MOIS : ${fmt(D.pT)} €
+
+─────────────────────────────────────
+ATTESTATION
+─────────────────────────────────────
+Je certifie sur l'honneur l'exactitude des informations déclarées.
+${lieuDate?'Fait à : '+lieuDate:''}
+
+Cordialement,
+${prenom} ${nom}
+
+⚠ PIÈCE JOINTE : merci de vérifier que le PDF "${pdfFileName||'Declaration_Transport_...pdf'}" est bien joint à cet email.`);
+
+  window.location.href=`mailto:${RH_EMAIL}?subject=${subj}&body=${corps}`;
+
+  document.getElementById('fb').innerHTML=`
+    <div class="alert alert-warn">
+      📎 <strong>N'oubliez pas !</strong> Votre application mail est ouverte.
+      Joignez le fichier <strong>${pdfFileName||'Declaration_Transport_...pdf'}</strong>
+      depuis votre dossier Téléchargements avant d'envoyer.
+    </div>`;
+}
+
+init();
+</script>
+</body>
+</html>
