@@ -88,6 +88,11 @@ input.error{border-color:var(--red);}
 .day-btn.covoit{background:var(--green-light);border-color:var(--green);color:var(--green);}
 .day-btn.velo{background:var(--violet-light);border-color:var(--violet);color:var(--violet);}
 .day-btn.absent{background:var(--grey-100);border-color:var(--grey-200);color:var(--grey-400);border-style:dashed;}
+.day-btn.ferie{background:#fef2f2;border-color:#f87171;color:#b91c1c;border-style:dashed;cursor:not-allowed;}
+.cal-table tr.ferie-row td{background:#fff8f8;}
+.cal-table tr.ferie-row td.td-jour{color:#b91c1c;font-weight:600;}
+.ferie-label{font-size:10px;color:#b91c1c;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;}
+.legend-item .ldot.ferie{background:#fef2f2;border:1.5px dashed #f87171;}
 /* TOTAUX */
 .totals{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;}
 .total-card{border-radius:8px;padding:11px 13px;border:1.5px solid;}
@@ -200,6 +205,7 @@ input.error{border-color:var(--red);}
         <div class="legend-item"><div class="ldot" style="background:#f0ebfd;border:1.5px solid #6b3db8;"></div>Vélo / Trottinette</div>
         <div class="legend-item"><div class="ldot" style="background:#f5f6f8;border:1.5px dashed #9aa0ab;"></div>Absent / Télétravail</div>
         <div class="legend-item"><div class="ldot" style="background:#eeeeee;border:1px solid #ccc;opacity:.4;"></div>Dimanche (non travaillé)</div>
+        <div class="legend-item"><div class="ldot ferie"></div>Jour férié</div>
       </div>
       <div class="alert alert-info" style="margin-bottom:12px;">Cliquez sur la case correspondant à votre mode de transport pour chaque jour travaillé.</div>
       <div class="cal-wrap">
@@ -275,6 +281,44 @@ const RH_EMAIL="service-rh@biodis.eu";
 const MOIS=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 const JCOURT=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
 const JLONG=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+
+// ── Jours fériés français ─────────────────────────────────────────────────────
+function getPaques(y){
+  // Algorithme de Meeus/Jones/Butcher
+  const a=y%19,b=Math.floor(y/100),c=y%100;
+  const d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25);
+  const g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30;
+  const i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7;
+  const m=Math.floor((a+11*h+22*l)/451);
+  const month=Math.floor((h+l-7*m+114)/31)-1; // 0-based
+  const day=(h+l-7*m+114)%31+1;
+  return new Date(y,month,day);
+}
+
+function getJoursFeries(y){
+  const p=getPaques(y);
+  const add=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()+n);return r;};
+  const fmt=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const feries={};
+  feries[`${y}-0-1`]="Jour de l'An";
+  feries[fmt(add(p,1))]="Lundi de Pâques";
+  feries[`${y}-4-1`]="Fête du Travail";
+  feries[`${y}-4-8`]="Victoire 1945";
+  feries[fmt(add(p,39))]="Ascension";
+  feries[fmt(add(p,50))]="Lundi de Pentecôte";
+  feries[`${y}-6-14`]="Fête Nationale";
+  feries[`${y}-7-15`]="Assomption";
+  feries[`${y}-10-1`]="Toussaint";
+  feries[`${y}-10-11`]="Armistice";
+  feries[`${y}-11-25`]="Noël";
+  return feries;
+}
+
+function isJourFerie(y,m,d){
+  const feries=getJoursFeries(y);
+  const key=`${y}-${m}-${d}`;
+  return feries[key]||null;
+}
 
 // Barèmes
 function tauxSolo(km){
@@ -382,19 +426,29 @@ function chgMois(dir){
 function renderCal(){
   document.getElementById('mois-lbl').textContent=`${MOIS[cM]} ${cY}`;
   const tot=daysInMonth(cY,cM);
+  const feriesAn=getJoursFeries(cY);
   let html='';
   for(let d=1;d<=tot;d++){
     const dw=dow(cY,cM,d);
     const sun=dw===6;
     const key=`${cY}-${cM}-${d}`;
-    const st=days[key]||(sun?'dim':'absent');
-    const rc=sun?' class="dim"':'';
-    html+=`<tr${rc}>
-      <td class="td-jour">${JCOURT[dw]} ${d}</td>
-      <td><button class="day-btn ${st==='solo'?'solo':''}" onclick="setD('${key}','solo')">Seul</button></td>
-      <td><button class="day-btn ${st==='covoit'?'covoit':''}" onclick="setD('${key}','covoit')">Covoit.</button></td>
-      <td><button class="day-btn ${st==='velo'?'velo':''}" onclick="setD('${key}','velo')">Vélo</button></td>
-      <td><button class="day-btn ${st==='absent'?'absent':''}" onclick="setD('${key}','absent')">Absent</button></td>
+    const ferieNom=feriesAn[key]||null;
+    const ferie=ferieNom!==null;
+    // Dimanche ou férié : non cliquable, marqué absent
+    const st=days[key]||(sun?'dim':ferie?'ferie':'absent');
+    const nonTravaille=sun||ferie;
+    const rowClass=sun?' class="dim"':ferie?' class="ferie-row"':'';
+    const disabled=nonTravaille?' disabled':'';
+    if(ferie && !days[key]) days[key]='ferie';
+    // Reset si le jour est redevenu un jour normal (cas de changement d'année)
+    if(!ferie && days[key]==='ferie') delete days[key];
+    const stEffectif=days[key]||(sun?'dim':'absent');
+    html+=`<tr${rowClass}>
+      <td class="td-jour">${JCOURT[dw]} ${d}${ferie?`<span class="ferie-label">🗓 ${ferieNom}</span>`:''}${sun?'<span class="ferie-label" style="color:var(--grey-400)">Dimanche</span>':''}</td>
+      <td><button class="day-btn ${stEffectif==='solo'?'solo':''}" onclick="setD('${key}','solo')"${disabled||ferie?' disabled':''}>Seul</button></td>
+      <td><button class="day-btn ${stEffectif==='covoit'?'covoit':''}" onclick="setD('${key}','covoit')"${disabled||ferie?' disabled':''}>Covoit.</button></td>
+      <td><button class="day-btn ${stEffectif==='velo'?'velo':''}" onclick="setD('${key}','velo')"${disabled||ferie?' disabled':''}>Vélo</button></td>
+      <td><button class="day-btn ${ferie?'ferie':stEffectif==='absent'?'absent':''}" onclick="${ferie||sun?'':("setD('"+key+"','absent')")}"${disabled||ferie?' disabled':''}>${ferie?'Férié':'Absent'}</button></td>
     </tr>`;
   }
   document.getElementById('cal-body').innerHTML=html;
@@ -403,12 +457,15 @@ function renderCal(){
 function setD(key,st){days[key]=st;renderCal();}
 
 function calcTotaux(){
-  let solo=0,covoit=0,velo=0,absent=0;
+  let solo=0,covoit=0,velo=0,absent=0,ferie=0;
   const tot=daysInMonth(cY,cM);
+  const feriesAn=getJoursFeries(cY);
   for(let d=1;d<=tot;d++){
     const dw=dow(cY,cM,d);
-    if(dw===6) continue;
-    const st=days[`${cY}-${cM}-${d}`]||'absent';
+    if(dw===6) continue; // dimanche
+    const key=`${cY}-${cM}-${d}`;
+    if(feriesAn[key]){ferie++;continue;} // jour férié : exclu
+    const st=days[key]||'absent';
     if(st==='solo') solo++;
     else if(st==='covoit') covoit++;
     else if(st==='velo') velo++;
@@ -430,23 +487,27 @@ function calcTotaux(){
 
 // ── Données PDF ───────────────────────────────────────────────────────────────
 function getData(){
-  let solo=0,covoit=0,velo=0,absent=0;
+  let solo=0,covoit=0,velo=0,absent=0,ferie=0;
   const tot=daysInMonth(cY,cM), lignes=[];
+  const feriesAn=getJoursFeries(cY);
   for(let d=1;d<=tot;d++){
     const dw=dow(cY,cM,d),sun=dw===6;
-    const st=days[`${cY}-${cM}-${d}`]||(sun?'dim':'absent');
+    const key=`${cY}-${cM}-${d}`;
+    const ferieNom=feriesAn[key]||null;
+    const st=days[key]||(sun?'dim':ferieNom?'ferie':'absent');
     if(!sun){
-      if(st==='solo') solo++;
+      if(ferieNom){ferie++;}
+      else if(st==='solo') solo++;
       else if(st==='covoit') covoit++;
       else if(st==='velo') velo++;
       else absent++;
     }
-    lignes.push({d,dw,st,sun});
+    lignes.push({d,dw,st,sun,ferieNom});
   }
   const tx=tauxSolo(distKm);
   const pS=(solo*tx).toFixed(2),pC=(covoit*T_COVOIT).toFixed(2),pV=(velo*T_VELO).toFixed(2);
   const pT=(parseFloat(pS)+parseFloat(pC)+parseFloat(pV)).toFixed(2);
-  return {solo,covoit,velo,absent,lignes,tx,pS,pC,pV,pT};
+  return {solo,covoit,velo,absent,ferie,lignes,tx,pS,pC,pV,pT};
 }
 
 // ── Récap page 3 ──────────────────────────────────────────────────────────────
@@ -477,6 +538,7 @@ function buildRecap(){
         <tr><td>FMD covoiturage</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.covoit} j</td><td style="text-align:center;font-family:'DM Mono',monospace;">0,50 €/j</td><td class="right" style="color:var(--green);">${fmt(D.pC)} €</td></tr>
         <tr><td>FMD vélo / trottinette</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.velo} j</td><td style="text-align:center;font-family:'DM Mono',monospace;">1,50 €/j</td><td class="right" style="color:var(--violet);">${fmt(D.pV)} €</td></tr>
         <tr><td>Jours absents / télétravail</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.absent} j</td><td style="text-align:center;">—</td><td class="right">—</td></tr>
+        <tr><td>Jours fériés</td><td style="text-align:center;font-family:'DM Mono',monospace;">${D.ferie} j</td><td style="text-align:center;">—</td><td class="right" style="color:#b91c1c;">exclu</td></tr>
         <tr style="background:var(--navy);"><td colspan="3" style="padding:9px 10px;font-size:14px;font-weight:600;color:white;">TOTAL DU MOIS</td><td style="padding:9px 10px;text-align:right;font-size:17px;font-weight:700;font-family:'DM Mono',monospace;color:#fbbf24;">${fmt(D.pT)} €</td></tr>
       </tbody>
     </table>`;
@@ -521,7 +583,7 @@ function dlPDF(){
   // Barre titre tableau
   doc.setFillColor(42,61,107);doc.rect(PB,y,184,7,'F');
   doc.setTextColor(255,255,255);doc.setFontSize(8.5);doc.setFont('helvetica','bold');
-  doc.text(`Détail journalier — ${MOIS[cM]} ${cY}  (Lundi au Samedi | Dimanche non travaillé)`,PB+3,y+5);
+  doc.text(`Détail journalier — ${MOIS[cM]} ${cY}  (Lun. au Sam. | Dim. non travaillé | Jours fériés exclus)`,PB+3,y+5);
   y+=9;
 
   // ── Colonnes : positions fixes et claires ──
@@ -559,27 +621,39 @@ function dlPDF(){
 
     // Col 0 : jour abrégé
     doc.text(JCOURT[l.dw],CX[0]+CW[0]/2,y+4,{align:'center'});
-    // Col 1 : date
+    // Col 1 : date + nom férié éventuel
     doc.text(`${l.d} ${MOIS[cM].slice(0,3)}.`,CX[1]+CW[1]/2,y+4,{align:'center'});
+    if(l.ferieNom){
+      doc.setFontSize(5.5);doc.setTextColor(185,28,28);
+      doc.text(l.ferieNom,CX[1]+CW[1]/2,y+7,{align:'center',maxWidth:CW[1]-1});
+      doc.setFontSize(7.5);
+    }
 
     if(!l.sun){
       // Mapping état → index colonne
-      const colMap={solo:2,covoit:3,velo:4,absent:5};
+      const colMap={solo:2,covoit:3,velo:4,absent:5,ferie:5};
       const fillMap={
         solo:[188,215,255],
         covoit:[180,235,200],
         velo:[220,205,245],
-        absent:[218,218,218]
+        absent:[218,218,218],
+        ferie:[254,226,226]
       };
       const txtMap={
         solo:[30,64,175],
         covoit:[26,122,74],
         velo:[107,61,184],
-        absent:[120,120,120]
+        absent:[120,120,120],
+        ferie:[185,28,28]
       };
-      const st=l.st==='dim'?'absent':l.st;
+      const st=l.st==='dim'?'absent':l.ferieNom?'ferie':l.st;
       const ci=colMap[st];
-      if(ci!==undefined){
+      if(l.ferieNom){
+        doc.setFillColor(...fillMap.ferie);
+        doc.rect(CX[5]+0.5,y+0.7,CW[5]-1,4.1,'F');
+        doc.setTextColor(...txtMap.ferie);doc.setFontSize(7);
+        doc.text('Férié',CX[5]+CW[5]/2,y+4,{align:'center'});
+      } else if(ci!==undefined){
         // Fond coloré dans la bonne colonne
         doc.setFillColor(...fillMap[st]);
         doc.rect(CX[ci]+0.5,y+0.7,CW[ci]-1,4.1,'F');
@@ -605,6 +679,7 @@ function dlPDF(){
     ['FMD covoiturage',`${D.covoit} j`,'0,50 €/j',`${D.pC} €`,[228,245,236]],
     ['FMD vélo / trottinette',`${D.velo} j`,'1,50 €/j',`${D.pV} €`,[240,235,253]],
     ['Jours absents / télétravail',`${D.absent} j`,'—','—',[245,246,248]],
+    ['Jours fériés (exclus du calcul)',`${D.ferie} j`,'—','—',[254,226,226]],
   ].forEach(r=>{
     doc.setFillColor(...r[4]);doc.rect(PB,y,184,7,'F');
     doc.setTextColor(0,0,0);doc.setFontSize(9);doc.setFont('helvetica','normal');
@@ -675,6 +750,7 @@ Jours véhicule seul    : ${D.solo} j × ${D.tx.toFixed(2)} €/j = ${fmt(D.pS)}
 Jours covoiturage      : ${D.covoit} j × 0,50 €/j = ${fmt(D.pC)} €  (FMD)
 Jours vélo/trottinette : ${D.velo} j × 1,50 €/j = ${fmt(D.pV)} €  (FMD)
 Jours absents          : ${D.absent} j
+Jours fériés           : ${D.ferie} j (exclus du calcul)
 
 TOTAL PRIME DU MOIS : ${fmt(D.pT)} €
 
